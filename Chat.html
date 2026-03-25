@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Live Chat - InfoHubLK</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <style>
+        body { font-family: 'Poppins', sans-serif; background: #f0f2f5; margin: 0; display: flex; justify-content: center; }
+        .app-container { width: 100%; max-width: 480px; background: white; height: 100vh; display: flex; flex-direction: column; }
+        
+        /* Top Bar */
+        .top-bar {
+            background: linear-gradient(135deg, #0b57d0, #3b82f6);
+            padding: 15px; color: white; display: flex; align-items: center; gap: 10px;
+        }
+        .back-btn { color: white; text-decoration: none; font-size: 18px; }
+
+        /* Chat Messages Area */
+        #chat-window {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            background: #e5ddd5; /* Classic chat background */
+        }
+
+        .message {
+            max-width: 80%;
+            padding: 10px 15px;
+            border-radius: 15px;
+            font-size: 14px;
+            position: relative;
+            line-height: 1.4;
+        }
+        .msg-sender { font-size: 10px; font-weight: bold; display: block; margin-bottom: 3px; }
+        
+        .received { background: white; align-self: flex-start; border-bottom-left-radius: 2px; }
+        .sent { background: #dcf8c6; align-self: flex-end; border-bottom-right-radius: 2px; }
+
+        /* Input Area */
+        .input-area {
+            padding: 15px;
+            background: white;
+            display: flex;
+            gap: 10px;
+            border-top: 1px solid #eee;
+        }
+        .input-area input {
+            flex: 1;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 25px;
+            outline: none;
+        }
+        .send-btn {
+            background: #0b57d0;
+            color: white;
+            border: none;
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <div class="top-bar">
+            <a href="index.html" class="back-btn"><i class="fas fa-arrow-left"></i></a>
+            <span style="font-weight: bold;">Live Community Chat</span>
+        </div>
+
+        <div id="chat-window">
+            </div>
+
+        <div class="input-area">
+            <input type="text" id="msg-input" placeholder="ඔබේ පණිවිඩය ලියන්න...">
+            <button class="send-btn" onclick="sendMessage()"><i class="fas fa-paper-plane"></i></button>
+        </div>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyAwdY9tDBOia9NUbWzayJkEneWb3nd39ik",
+            authDomain: "infohub-marketplace.firebaseapp.com",
+            projectId: "infohub-marketplace",
+            storageBucket: "infohub-marketplace.firebasestorage.app",
+            messagingSenderId: "588467994333",
+            appId: "1:588467994333:web:d0aee7692d3421e4d06534"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const db = firebase.firestore();
+
+        let currentUserData = null;
+
+        // 1. පරිශීලකයා ලොග් වී ඇත්දැයි පරීක්ෂා කර දත්ත ලබා ගැනීම
+        auth.onAuthStateChanged(user => {
+            if (user) {
+                db.collection("Users").doc(user.uid).get().then(doc => {
+                    currentUserData = doc.data();
+                });
+                loadMessages();
+            } else {
+                window.location.href = "auth.html";
+            }
+        });
+
+        // 2. පණිවිඩ යැවීම
+        async function sendMessage() {
+            const text = document.getElementById('msg-input').value.trim();
+            if (!text || !currentUserData) return;
+
+            const user = auth.currentUser;
+            await db.collection("Chats").add({
+                uid: user.uid,
+                sender: currentUserData.fullname,
+                message: text,
+                timestamp: firebase.firestore.FieldValue.serverTimestamp()
+            });
+
+            document.getElementById('msg-input').value = "";
+        }
+
+        // 3. පණිවිඩ සජීවීව පෙන්වීම (Real-time Loading)
+        function loadMessages() {
+            db.collection("Chats").orderBy("timestamp", "asc")
+                .onSnapshot(snapshot => {
+                    const chatWindow = document.getElementById('chat-window');
+                    chatWindow.innerHTML = ""; // Clear existing
+                    
+                    snapshot.forEach(doc => {
+                        const msg = doc.data();
+                        const isMe = msg.uid === auth.currentUser.uid;
+                        
+                        const msgDiv = document.createElement('div');
+                        msgDiv.classList.add('message');
+                        msgDiv.classList.add(isMe ? 'sent' : 'received');
+                        
+                        msgDiv.innerHTML = `
+                            <span class="msg-sender">${isMe ? "You" : msg.sender}</span>
+                            ${msg.message}
+                        `;
+                        
+                        chatWindow.appendChild(msgDiv);
+                    });
+                    chatWindow.scrollTop = chatWindow.scrollHeight; // Scroll to bottom
+                });
+        }
+
+        // Enter key එකෙන් මැසේජ් යැවීමට
+        document.getElementById('msg-input').addEventListener("keypress", function(event) {
+            if (event.key === "Enter") {
+                sendMessage();
+            }
+        });
+    </script>
+</body>
+</html>

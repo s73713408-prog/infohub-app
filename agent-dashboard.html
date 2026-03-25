@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>InfoHub | Agent Dashboard</title>
+    
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+    
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+
+    <style>
+        :root { --sky: #00D2FF; --dark: #0F172A; --bg: #F1F5F9; --success: #2ed573; --pending: #ffa502; }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', sans-serif; }
+        
+        body { background-color: #cbd5e1; display: flex; justify-content: center; align-items: center; height: 100vh; overflow: hidden; }
+
+        .app-container {
+            width: 100%; max-width: 410px; height: 92vh; background: var(--bg);
+            position: relative; border-radius: 35px; border: 5px solid #1e293b; overflow: hidden; display: flex; flex-direction: column;
+        }
+
+        header { background: var(--dark); padding: 25px 20px; color: white; border-bottom-left-radius: 30px; border-bottom-right-radius: 30px; display: flex; align-items: center; }
+        header i { font-size: 20px; cursor: pointer; margin-right: 15px; }
+        header h2 { font-size: 18px; font-weight: 800; }
+
+        .scroll-area { flex: 1; padding: 20px; overflow-y: auto; }
+
+        /* Product Form Card */
+        .upload-card { background: white; border-radius: 25px; padding: 20px; margin-bottom: 25px; box-shadow: 0 10px 20px rgba(0,0,0,0.05); }
+        .upload-card h3 { font-size: 15px; margin-bottom: 15px; display: flex; align-items: center; gap: 10px; color: var(--dark); }
+        
+        input, textarea, select {
+            width: 100%; padding: 12px; border-radius: 12px; border: 1px solid #e2e8f0; margin-bottom: 12px; font-size: 13px; outline: none; transition: 0.3s;
+        }
+        input:focus { border-color: var(--sky); }
+
+        .submit-btn { width: 100%; padding: 14px; background: var(--sky); color: white; border: none; border-radius: 15px; font-weight: 800; cursor: pointer; }
+
+        /* My Products List */
+        .section-title { font-size: 14px; font-weight: 800; color: #64748b; margin-bottom: 15px; display: flex; justify-content: space-between; }
+        .p-card { background: white; border-radius: 20px; padding: 15px; display: flex; gap: 12px; margin-bottom: 12px; align-items: center; border: 1px solid #eee; }
+        .p-img { width: 60px; height: 60px; border-radius: 12px; object-fit: cover; }
+        .p-details { flex: 1; }
+        .p-details h4 { font-size: 13px; color: var(--dark); }
+        .p-details span { font-size: 12px; color: var(--sky); font-weight: 700; }
+
+        .status-badge { font-size: 9px; padding: 4px 8px; border-radius: 6px; font-weight: 800; text-transform: uppercase; }
+        .status-active { background: #e8fcf1; color: var(--success); }
+        .status-pending { background: #fff9e6; color: var(--pending); }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <header>
+            <i class="fas fa-chevron-left" onclick="location.href='profile.html'"></i>
+            <h2>Agent Dashboard</h2>
+        </header>
+
+        <div class="scroll-area">
+            <div class="upload-card">
+                <h3><i class="fas fa-plus-circle" style="color:var(--sky)"></i> Add New Product</h3>
+                <input type="text" id="p-name" placeholder="Product Name (e.g. Smart Watch)">
+                <input type="number" id="p-price" placeholder="Price (LKR)">
+                <input type="text" id="p-img-url" placeholder="Image Direct Link (URL)">
+                <textarea id="p-desc" rows="3" placeholder="Brief Description..."></textarea>
+                <button class="submit-btn" onclick="uploadProduct()"><i class="fas fa-upload"></i> Post for Approval</button>
+            </div>
+
+            <div class="section-title">
+                My Listed Products
+                <span style="font-size: 10px; color: #94a3b8;" id="total-count">Total: 0</span>
+            </div>
+            
+            <div id="my-products-list">
+                <p style="text-align: center; color: #94a3b8; font-size: 12px; margin-top: 20px;">No products uploaded yet.</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyAwdY9tDBOia9NUbWzayJkEneWb3nd39ik",
+            authDomain: "infohub-marketplace.firebaseapp.com",
+            projectId: "infohub-marketplace",
+            storageBucket: "infohub-marketplace.firebasestorage.app",
+            messagingSenderId: "588467994333",
+            appId: "1:588467994333:web:d0aee7692d3421e4d06534"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const db = firebase.firestore();
+
+        // Check if user is logged in
+        auth.onAuthStateChanged(user => {
+            if (user) {
+                loadMyProducts(user.uid);
+            } else {
+                window.location.href = "auth.html";
+            }
+        });
+
+        // 1. Upload Logic
+        async function uploadProduct() {
+            const name = document.getElementById('p-name').value;
+            const price = parseFloat(document.getElementById('p-price').value);
+            const img = document.getElementById('p-img-url').value;
+            const desc = document.getElementById('p-desc').value;
+
+            if(!name || !price || !img) {
+                alert("Please fill all required fields!");
+                return;
+            }
+
+            try {
+                await db.collection("products").add({
+                    name: name,
+                    price: price,
+                    image_url: img,
+                    description: desc,
+                    seller_uid: auth.currentUser.uid,
+                    status: "pending", // ✅ ඇඩ්මින් පැනල් එකේ පේන්නෙ මේක නිසා
+                    created_at: firebase.firestore.FieldValue.serverTimestamp()
+                });
+                alert("Product submitted! Waiting for Admin Approval.");
+                // Clear fields
+                document.getElementById('p-name').value = "";
+                document.getElementById('p-price').value = "";
+                document.getElementById('p-img-url').value = "";
+                document.getElementById('p-desc').value = "";
+            } catch(e) { alert("Error: " + e.message); }
+        }
+
+        // 2. Load My Products
+        function loadMyProducts(uid) {
+            db.collection("products").where("seller_uid", "==", uid)
+            .onSnapshot(snap => {
+                let html = "";
+                document.getElementById('total-count').innerText = "Total: " + snap.size;
+                
+                snap.forEach(doc => {
+                    const p = doc.data();
+                    html += `
+                        <div class="p-card">
+                            <img src="${p.image_url}" class="p-img">
+                            <div class="p-details">
+                                <h4>${p.name}</h4>
+                                <span>Rs. ${p.price}</span>
+                            </div>
+                            <span class="status-badge status-${p.status}">${p.status}</span>
+                        </div>
+                    `;
+                });
+                document.getElementById('my-products-list').innerHTML = html || "<p style='text-align:center; font-size:12px; color:#94a3b8;'>No products yet.</p>";
+            });
+        }
+    </script>
+</body>
+</html>

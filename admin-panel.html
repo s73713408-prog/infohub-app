@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>InfoHub | Admin Pro</title>
+    
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+    
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+
+    <style>
+        :root {
+            --admin-red: #ff4757;
+            --dark: #0F172A;
+            --sky: #00D2FF;
+            --success: #2ed573;
+            --bg: #F1F5F9;
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; margin: 0; padding: 0; }
+        
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #cbd5e1;
+            display: flex; justify-content: center; align-items: center;
+            height: 100vh; overflow: hidden;
+        }
+
+        /* Phone Frame */
+        .app-container {
+            width: 100%; max-width: 410px; height: 92vh;
+            background: var(--bg);
+            position: relative; border-radius: 35px; 
+            border: 5px solid #1e293b; overflow: hidden;
+            display: flex; flex-direction: column;
+        }
+
+        /* Header Area with Back Button */
+        .admin-header {
+            background: var(--dark); padding: 20px;
+            color: white; display: flex; align-items: center;
+            border-bottom-left-radius: 30px; border-bottom-right-radius: 30px;
+        }
+        .admin-header i.back-btn { font-size: 20px; cursor: pointer; margin-right: 15px; }
+        .admin-header h2 { font-size: 18px; font-weight: 800; flex: 1; text-align: center; margin-right: 35px; } /* Center text with back btn */
+
+        /* Wallet Card */
+        .admin-wallet {
+            background: linear-gradient(135deg, #0F172A 0%, #1e293b 100%);
+            margin: 20px; padding: 25px; border-radius: 25px;
+            color: white; position: relative; overflow: hidden;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.15);
+        }
+        .wallet-label { font-size: 12px; opacity: 0.7; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; }
+        .wallet-balance { font-size: 36px; font-weight: 800; margin: 8px 0; }
+
+        /* Navigation Tabs */
+        .tab-nav {
+            display: flex; justify-content: space-around;
+            padding: 10px; background: white; margin: 0 20px 15px;
+            border-radius: 20px; box-shadow: 0 4px 10px rgba(0,0,0,0.02);
+        }
+        .tab-item {
+            font-size: 10px; font-weight: 800; color: #94a3b8;
+            cursor: pointer; text-align: center; transition: 0.3s;
+            padding: 10px; border-radius: 12px;
+        }
+        .tab-item.active { color: var(--admin-red); background: #fff5f5; }
+        .tab-item i { display: block; font-size: 18px; margin-bottom: 4px; }
+
+        /* Content Area */
+        .scroll-area { flex: 1; padding: 0 20px; overflow-y: auto; padding-bottom: 30px; }
+        .content-sec { display: none; }
+        .content-sec.active { display: block; }
+
+        /* UI Cards */
+        .card {
+            background: white; border-radius: 22px; padding: 18px;
+            margin-bottom: 15px; border: 1px solid #e2e8f0;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.02);
+        }
+        .card-title { font-size: 14px; font-weight: 800; margin-bottom: 12px; color: var(--dark); display: flex; align-items: center; gap: 8px; }
+        
+        .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 15px; }
+        .small-stat { background: #f8fafc; padding: 12px; border-radius: 15px; text-align: center; }
+        .small-stat b { display: block; font-size: 18px; color: var(--admin-red); }
+        .small-stat label { font-size: 9px; font-weight: 700; color: #94a3b8; }
+
+        /* Action Buttons */
+        .btn-group { display: flex; gap: 8px; margin-top: 15px; }
+        .btn {
+            flex: 1; padding: 12px; border: none; border-radius: 12px;
+            font-size: 11px; font-weight: 800; cursor: pointer; transition: 0.2s;
+        }
+        .btn-ok { background: var(--success); color: white; }
+        .btn-no { background: var(--admin-red); color: white; }
+        .btn-warn { background: #ffa502; color: white; }
+        .btn:active { transform: scale(0.95); }
+
+        /* Inputs */
+        input {
+            width: 100%; padding: 12px; border-radius: 12px;
+            border: 1px solid #e2e8f0; margin-bottom: 10px; font-size: 13px; outline: none;
+        }
+
+        .img-preview { width: 100%; height: 120px; border-radius: 12px; object-fit: cover; margin: 10px 0; cursor: pointer;}
+        .req-meta { font-size: 11px; color: #94a3b8; margin-top: 4px; }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <header class="admin-header">
+            <i class="fas fa-chevron-left back-btn" onclick="location.href='profile.html'"></i>
+            <h2>Super Admin Pro</h2>
+        </header>
+
+        <div class="admin-wallet">
+            <span class="wallet-label">SYSTEM MAIN WALLET</span>
+            <div class="wallet-balance"><span id="admin-slat-bal">0.00</span> <small style="font-size: 14px; opacity:0.7;">SLAT</small></div>
+            <p style="font-size: 10px; opacity: 0.6;">Account: s73713408@gmail.com</p>
+        </div>
+
+        <nav class="tab-nav">
+            <div class="tab-item active" onclick="switchTab(this, 'dash-sec')"><i class="fas fa-coins"></i>Mint</div>
+            <div class="tab-item" onclick="switchTab(this, 'agent-req-sec')"><i class="fas fa-user-tie"></i>Agents</div>
+            <div class="tab-item" onclick="switchTab(this, 'prod-req-sec')"><i class="fas fa-box-open"></i>Products</div>
+            <div class="tab-item" onclick="switchTab(this, 'money-sec')"><i class="fas fa-hand-holding-usd"></i>Withdraw</div>
+        </nav>
+
+        <div class="scroll-area">
+            
+            <div id="dash-sec" class="content-sec active">
+                <div class="card">
+                    <div class="card-title"><i class="fas fa-magic" style="color:#ffcc00"></i> Mint New Slats</div>
+                    <p style="font-size:11px; color:#64748b; margin-bottom:10px;">Create new Slats and add to Main Wallet.</p>
+                    <input type="number" id="mint-amt" placeholder="Amount to mint">
+                    <button class="btn btn-ok" style="width:100%" onclick="mintSlat()">Create Slats</button>
+                </div>
+
+                <div class="card">
+                    <div class="card-title"><i class="fas fa-paper-plane" style="color:var(--sky)"></i> P2P Transfer</div>
+                    <p style="font-size:11px; color:#64748b; margin-bottom:10px;">Send Slats from Main Wallet to any user UID.</p>
+                    <input type="text" id="target-uid" placeholder="Receiver User ID (UID)">
+                    <input type="number" id="trans-amt" placeholder="Amount to send">
+                    <button class="btn btn-ok" style="width:100%; background:var(--dark)" onclick="transferSlat()">Send Slats</button>
+                </div>
+            </div>
+
+            <div id="agent-req-sec" class="content-sec">
+                <div class="card-title">Pending Agent Approvals</div>
+                <div id="agent-req-list">
+                    <p style="text-align: center; font-size: 11px; color: #94a3b8; margin-top:20px;">Checking requests...</p>
+                </div>
+            </div>
+
+            <div id="prod-req-sec" class="content-sec">
+                <div class="card-title">Product Approvals</div>
+                <div id="product-req-list">
+                    <p style="text-align: center; font-size: 11px; color: #94a3b8; margin-top:20px;">Checking products...</p>
+                </div>
+            </div>
+
+            <div id="money-sec" class="content-sec">
+                <div class="card-title">Agent Withdrawal Requests</div>
+                <div id="withdrawal-list">
+                    <p style="text-align: center; font-size: 11px; color: #94a3b8; margin-top:20px;">Checking withdrawals...</p>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        // ✅ Rule 2: Your Project Marketplace Config
+        const firebaseConfig = {
+            apiKey: "AIzaSyAwdY9tDBOia9NUbWzayJkEneWb3nd39ik",
+            authDomain: "infohub-marketplace.firebaseapp.com",
+            projectId: "infohub-marketplace",
+            storageBucket: "infohub-marketplace.firebasestorage.app",
+            messagingSenderId: "588467994333",
+            appId: "1:588467994333:web:d0aee7692d3421e4d06534"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const db = firebase.firestore();
+
+        const ADMIN_EMAIL = "s73713408@gmail.com";
+
+        // Tab Switch Logic
+        function switchTab(el, id) {
+            document.querySelectorAll('.tab-item').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.content-sec').forEach(s => s.classList.remove('active'));
+            el.classList.add('active');
+            document.getElementById(id).classList.add('active');
+        }
+
+        // Auth & Security Check
+        auth.onAuthStateChanged(user => {
+            if (user && user.email === ADMIN_EMAIL) {
+                syncDashboard();
+            } else {
+                window.location.href = "index.html"; // Unauthorized
+            }
+        });
+
+        function syncDashboard() {
+            // ✅ Load Admin Slat Balance (Real-time)
+            db.collection("users").doc(auth.currentUser.uid).onSnapshot(doc => {
+                if(doc.exists) {
+                    const bal = doc.data().slat_balance || 0;
+                    document.getElementById('admin-slat-bal').innerText = bal.toFixed(2);
+                }
+            });
+
+            // Load Agent Requests
+            db.collection("agent_requests").where("status", "==", "pending").onSnapshot(snap => {
+                let html = "";
+                snap.forEach(doc => {
+                    const d = doc.data();
+                    html += `<div class="card">
+                        <h4>Agent Request: ${d.user_name}</h4>
+                        <img src="${d.receipt_url}" class="img-preview" onclick="window.open('${d.receipt_url}')">
+                        <div class="req-meta">Email: ${d.user_email}</div>
+                        <div class="btn-group">
+                            <button class="btn btn-ok" onclick="approveAgent('${doc.id}', '${d.user_uid}')">Approve</button>
+                            <button class="btn btn-no" onclick="rejectReq('${doc.id}', 'agent_requests')">Reject</button>
+                        </div>
+                    </div>`;
+                });
+                document.getElementById('agent-req-list').innerHTML = html || "<p style='text-align:center; font-size:11px; color:#94a3b8;'>No pending requests.</p>";
+            });
+
+            // Load Product Approvals
+            db.collection("products").where("status", "==", "pending").onSnapshot(snap => {
+                let html = "";
+                snap.forEach(doc => {
+                    const p = doc.data();
+                    html += `<div class="card">
+                        <h4>Product: ${p.name}</h4>
+                        <img src="${p.image_url}" class="img-preview" onclick="window.open('${p.image_url}')">
+                        <div class="req-meta">Price: Rs. ${p.price}</div>
+                        <div class="req-meta">Seller: ${p.seller_uid.slice(0,6)}...</div>
+                        <div class="btn-group">
+                            <button class="btn btn-ok" onclick="approveProduct('${doc.id}')">Approve</button>
+                            <button class="btn btn-no" onclick="rejectReq('${doc.id}', 'products')">Reject</button>
+                        </div>
+                    </div>`;
+                });
+                document.getElementById('product-req-list').innerHTML = html || "<p style='text-align:center; font-size:11px; color:#94a3b8;'>No products to review.</p>";
+            });
+
+            // Load Withdrawals (Money Tab)
+            db.collection("withdrawals").where("status", "==", "pending").onSnapshot(snap => {
+                let html = "";
+                snap.forEach(doc => {
+                    const w = doc.data();
+                    html += `<div class="card" style="border-left: 4px solid var(--admin-red);">
+                        <h4>Withdrawal: Rs. ${w.amount.toFixed(2)}</h4>
+                        <div class="req-meta">Agent: ${w.user_email}</div>
+                        <div class="req-meta">Bank: ${w.bank_details}</div>
+                        <div class="req-meta">Acc No: ${w.acc_no}</div>
+                        <div class="btn-group">
+                            <button class="btn btn-ok" onclick="approveWithdrawal('${doc.id}', '${w.user_uid}', ${w.amount})">Mark Paid</button>
+                            <button class="btn btn-no" onclick="rejectReq('${doc.id}', 'withdrawals')">Reject</button>
+                        </div>
+                    </div>`;
+                });
+                document.getElementById('withdrawal-list').innerHTML = html || "<p style='text-align:center; font-size:11px; color:#94a3b8;'>No pending withdrawals.</p>";
+            });
+        }
+
+        /* --- LOGIC FUNCTIONS --- */
+
+        // 1. Minting Slats
+        async function mintSlat() {
+            const amt = parseFloat(document.getElementById('mint-amt').value);
+            if(!amt || amt <= 0) return;
+            const ref = db.collection("users").doc(auth.currentUser.uid);
+            await db.runTransaction(async t => {
+                const doc = await t.get(ref);
+                t.update(ref, { slat_balance: (doc.data().slat_balance || 0) + amt });
+            });
+            alert("Slats Minted & Added to Main Wallet!");
+            document.getElementById('mint-amt').value = ""; // Clear input
+        }
+
+        // 2. Transfer Slats
+        async function transferSlat() {
+            const target = document.getElementById('target-uid').value.trim();
+            const amt = parseFloat(document.getElementById('trans-amt').value);
+            if(!target || !amt || amt <= 0) return;
+            
+            try {
+                const sRef = db.collection("users").doc(auth.currentUser.uid);
+                const rRef = db.collection("users").doc(target);
+                await db.runTransaction(async t => {
+                    const sDoc = await t.get(sRef);
+                    const rDoc = await t.get(rRef);
+                    if(!rDoc.exists) throw "Receiver UID not found!";
+                    if(sDoc.data().slat_balance < amt) throw "Insufficient Balance!";
+                    t.update(sRef, { slat_balance: sDoc.data().slat_balance - amt });
+                    t.update(rRef, { slat_balance: (rDoc.data().slat_balance || 0) + amt });
+                });
+                alert("Transfer Successful!");
+                document.getElementById('trans-amt').value = "";
+                document.getElementById('target-uid').value = "";
+            } catch(e) { alert(e); }
+        }
+
+        // 3. Approvals
+        async function approveAgent(rid, uid) {
+            if(confirm("Approve this user as Agent?")) {
+                await db.collection("users").doc(uid).update({ role: 'agent', disabled: false });
+                await db.collection("agent_requests").doc(rid).update({ status: 'approved' });
+                alert("Agent Approved!");
+            }
+        }
+
+        async function approveProduct(pid) {
+            await db.collection("products").doc(pid).update({ status: 'active' });
+            alert("Product Live on Shop!");
+        }
+
+        async function approveWithdrawal(wid, uid, amt) {
+            if(confirm("Confirm you have paid Rs. " + amt + " to this agent?")) {
+                await db.collection("withdrawals").doc(wid).update({ status: 'paid', paid_at: firebase.firestore.FieldValue.serverTimestamp() });
+                alert("Withdrawal marked as Paid!");
+            }
+        }
+
+        async function rejectReq(id, coll) {
+            if(confirm("Are you sure you want to reject this request?")) {
+                await db.collection(coll).doc(id).delete();
+                alert("Request Rejected.");
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Technology Hub 2026 - nfoHubLK</title>
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+
+    <style>
+        body {
+            background-color: #f0f2f5;
+            margin: 0;
+            font-family: 'Segoe UI', Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 480px;
+            min-height: 100vh;
+            background: #ffffff;
+            position: relative;
+            padding: 15px;
+            padding-bottom: 80px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.1);
+            box-sizing: border-box;
+        }
+
+        .hero {
+            position: relative;
+            background: url('https://images.unsplash.com/photo-1535223289827-42f1e9919769') center/cover no-repeat;
+            height: 180px;
+            border-radius: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 20px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+        .hero::after { content: ""; position: absolute; width: 100%; height: 100%; background: rgba(0,0,0,0.6); }
+        .hero-text { position: relative; color: #fff; text-align: center; z-index: 2; }
+        .hero-text h1 { margin: 0; font-size: 20px; }
+
+        .accordion { margin-bottom: 12px; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.05); border: 1px solid #eee; }
+        .accordion-btn { 
+            width: 100%; padding: 15px; background: linear-gradient(135deg, #0b57d0, #3a86ff); 
+            color: #fff; border: none; text-align: left; font-weight: bold; cursor: pointer;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .accordion-content { max-height: 0; overflow: hidden; background: #f8faff; transition: max-height 0.4s ease; padding: 0 15px; }
+        .accordion-content a { display: block; padding: 12px 0; text-decoration: none; color: #333; font-size: 14px; border-bottom: 1px solid #eee; }
+        .accordion-content a:last-child { border-bottom: none; }
+
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            width: 100%;
+            max-width: 480px;
+            height: 65px;
+            background: #ffffff;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            border-top: 1px solid #eee;
+            z-index: 1000;
+        }
+        .nav-item { text-decoration: none; color: #888; display: flex; flex-direction: column; align-items: center; font-size: 10px; }
+        .nav-item i { font-size: 20px; margin-bottom: 4px; }
+        .nav-item.active { color: #0b57d0; }
+
+        .back-btn { text-decoration: none; color: #0b57d0; font-weight: bold; font-size: 14px; display: block; margin-bottom: 10px; }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        
+        <a href="index.html" class="back-btn"><i class="fas fa-arrow-left"></i> මුල් පිටුවට</a>
+
+        <div class="hero">
+            <div class="hero-text">
+                <h1>🚀 Technology Hub 2026</h1>
+                <p>AI • Gadgets • Future Innovation</p>
+            </div>
+        </div>
+
+        <div class="accordion">
+            <button class="accordion-btn">🤖 Artificial Intelligence (AI) <span class="arrow">▶</span></button>
+            <div class="accordion-content">
+                <a href="view.html?cat=AI&id=1">ChatGPT නොමිලේ භාවිතා කරන්නේ කෙසේද?</a>
+                <a href="view.html?cat=AI&id=2">Top AI Tools 2026</a>
+                <a href="view.html?cat=AI&id=3">සිසුන් සඳහා AI මෙවලම්</a>
+            </div>
+        </div>
+
+        <div class="accordion">
+            <button class="accordion-btn">💻 Computer & Software <span class="arrow">▶</span></button>
+            <div class="accordion-content">
+                <a href="view.html?cat=Comp&id=1">පරිගණකය වේගවත් කරන්නේ කෙසේද?</a>
+                <a href="view.html?cat=Comp&id=2">Computer Shortcuts</a>
+            </div>
+        </div>
+
+        <nav class="bottom-nav">
+            <a href="index.html" class="nav-item"><i class="fas fa-home"></i><span>Home</span></a>
+            <a href="shop.html" class="nav-item"><i class="fas fa-shopping-cart"></i><span>Shop</span></a>
+            <a href="wallet.html" class="nav-item"><i class="fas fa-wallet"></i><span>Wallet</span></a>
+            <a href="profile.html" class="nav-item"><i class="fas fa-user-circle"></i><span>Profile</span></a>
+        </nav>
+
+    </div>
+
+    <script>
+        // ඔබ ලබාදුන් නව Firebase Config එක පමණක් මෙහි ඇත
+        const firebaseConfig = {
+            apiKey: "AIzaSyAwdY9tDBOia9NUbWzayJkEneWb3nd39ik",
+            authDomain: "infohub-marketplace.firebaseapp.com",
+            projectId: "infohub-marketplace",
+            storageBucket: "infohub-marketplace.firebasestorage.app",
+            messagingSenderId: "588467994333",
+            appId: "1:588467994333:web:d0aee7692d3421e4d06534"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const db = firebase.firestore();
+
+        // Accordion Logic
+        var acc = document.getElementsByClassName("accordion-btn");
+        for (var i = 0; i < acc.length; i++) {
+            acc[i].addEventListener("click", function() {
+                this.classList.toggle("active");
+                var arrow = this.querySelector(".arrow");
+                var content = this.nextElementSibling;
+                
+                if (content.style.maxHeight) {
+                    content.style.maxHeight = null;
+                    arrow.innerText = "▶";
+                } else {
+                    content.style.maxHeight = content.scrollHeight + "px";
+                    arrow.innerText = "▼";
+                }
+            });
+        }
+
+        // Auth Check (පරිශීලකයා ලොග් වී ඇත්දැයි බැලීමට)
+        auth.onAuthStateChanged(user => {
+            if (!user) {
+                console.log("User not logged in");
+            }
+        });
+    </script>
+</body>
+</html>

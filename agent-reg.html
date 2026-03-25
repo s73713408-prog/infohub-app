@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>InfoHub | Agent Registration</title>
+    
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+    
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+
+    <style>
+        :root {
+            --sky-blue: #00D2FF;
+            --deep-black: #0F172A;
+            --soft-bg: #F8FAFC; 
+            --text-gray: #64748b;
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; margin: 0; padding: 0; }
+        
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #cbd5e1;
+            display: flex; justify-content: center; align-items: center;
+            height: 100vh; overflow: hidden;
+        }
+
+        .app-container {
+            width: 100%; max-width: 410px; height: 92vh;
+            background: var(--soft-bg);
+            position: relative; border-radius: 35px; 
+            border: 5px solid #1e293b; overflow: hidden;
+            display: flex; flex-direction: column;
+        }
+
+        .header {
+            padding: 20px; display: flex; align-items: center;
+            background: white; border-bottom: 1px solid #e2e8f0;
+        }
+        .header i { font-size: 20px; margin-right: 15px; cursor: pointer; color: var(--deep-black); }
+        .header h2 { font-size: 18px; font-weight: 800; color: var(--deep-black); }
+
+        .scroll-area { flex: 1; padding: 20px; overflow-y: auto; padding-bottom: 100px; }
+
+        /* --- Info Tabs --- */
+        .info-tabs {
+            display: flex; background: #e2e8f0; border-radius: 15px;
+            padding: 5px; margin-bottom: 15px;
+        }
+        .tab-btn {
+            flex: 1; padding: 10px; border: none; border-radius: 12px;
+            font-size: 11px; font-weight: 800; cursor: pointer;
+            background: transparent; color: var(--text-gray); transition: 0.3s;
+        }
+        .tab-btn.active { background: white; color: var(--deep-black); box-shadow: 0 4px 10px rgba(0,0,0,0.05); }
+
+        .tab-content { display: none; background: white; padding: 18px; border-radius: 20px; border: 1px solid #e2e8f0; margin-bottom: 20px; }
+        .tab-content.active { display: block; animation: fadeIn 0.4s; }
+
+        .info-list { list-style: none; }
+        .info-list li { font-size: 12px; margin-bottom: 10px; display: flex; align-items: flex-start; gap: 10px; color: var(--deep-black); line-height: 1.4; }
+        .info-list i { color: var(--sky-blue); margin-top: 3px; font-size: 14px; }
+
+        /* --- Payment Section --- */
+        .payment-box {
+            background: #fff; border: 2px dashed var(--sky-blue);
+            padding: 20px; border-radius: 22px; margin-bottom: 25px;
+        }
+        .payment-box h4 { color: var(--deep-black); font-size: 14px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+        .price-tag { background: var(--sky-blue); color: white; padding: 4px 10px; border-radius: 10px; font-size: 12px; }
+        .bank-details { background: #f1f5f9; padding: 15px; border-radius: 15px; font-size: 12px; font-weight: 700; color: #1e293b; line-height: 1.6; margin-top: 10px; }
+
+        /* --- Form Elements --- */
+        .form-group { margin-bottom: 18px; }
+        .form-group label {
+            display: block; font-size: 11px; font-weight: 800;
+            color: var(--text-gray); text-transform: uppercase;
+            margin-bottom: 8px; margin-left: 5px;
+        }
+        
+        input { 
+            width: 100%; padding: 14px; border: 1px solid #e2e8f0; 
+            border-radius: 15px; background: white; outline: none; font-size: 14px; font-family: inherit;
+        }
+
+        .receipt-upload {
+            background: #f8fafc; border: 2px solid #e2e8f0; padding: 20px; border-radius: 18px; text-align: center; cursor: pointer;
+        }
+        .receipt-upload i { font-size: 24px; color: var(--sky-blue); margin-bottom: 8px; }
+        .receipt-upload p { font-size: 11px; color: var(--text-gray); font-weight: 600; }
+
+        .submit-btn {
+            width: 100%; padding: 18px; background: var(--deep-black);
+            color: white; border: none; border-radius: 20px;
+            font-size: 15px; font-weight: 800; cursor: pointer; margin-top: 10px;
+            box-shadow: 0 10px 20px rgba(15, 23, 42, 0.2);
+        }
+        .submit-btn:disabled { background: #cbd5e1; box-shadow: none; cursor: not-allowed; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <header class="header">
+            <i class="fas fa-chevron-left" onclick="location.href='profile.html'"></i>
+            <h2>Agent Registration</h2>
+        </header>
+
+        <div class="scroll-area">
+            <div class="info-tabs">
+                <button class="tab-btn active" id="btn-benefits" onclick="showTab('benefits')">Agent Benefits</button>
+                <button class="tab-btn" id="btn-work" onclick="showTab('how-it-works')">How to Work</button>
+            </div>
+
+            <div id="benefits" class="tab-content active">
+                <ul class="info-list">
+                    <li><i class="fas fa-certificate"></i> <span><b>Verified Badge:</b> Profile එකට විශේෂ නිල ලකුණක් ලැබේ.</span></li>
+                    <li><i class="fas fa-wallet"></i> <span><b>Dual Wallet:</b> කොමිස් මුදල් කළමනාකරණයට වෙනම Wallet එකක්.</span></li>
+                    <li><i class="fas fa-users"></i> <span><b>Referral Bonus:</b> ඔබ ගෙන එන සෑම සාමාජිකයෙකුගෙන්ම ආදායමක්.</span></li>
+                    <li><i class="fas fa-headset"></i> <span><b>Priority Support:</b> අපගෙන් ලැබෙන විශේෂ සහයෝගය.</span></li>
+                </ul>
+            </div>
+
+            <div id="how-it-works" class="tab-content">
+                <ul class="info-list">
+                    <li><i class="fas fa-1"></i> <span>රු. 1,000 ක ලියාපදිංචි ගාස්තුව පහත ගිණුමට තැන්පත් කරන්න.</span></li>
+                    <li><i class="fas fa-2"></i> <span>රිසිට් පතේ පැහැදිලි ඡායාරූපයක් (Screenshot) මෙහි අප්ලෝඩ් කරන්න.</span></li>
+                    <li><i class="fas fa-3"></i> <span>අපගේ පරීක්ෂාවෙන් පසු ඔබේ Agent පහසුකම් ක්‍රියාත්මක වේ.</span></li>
+                    <li><i class="fas fa-4"></i> <span>කොමිස් මුදල Rs. 1,000 ඉක්මවූ පසු ඕනෑම විටක ලබාගත හැක.</span></li>
+                </ul>
+            </div>
+
+            <div class="payment-box">
+                <h4>Registration Fee <span class="price-tag">Rs. 1,000.00</span></h4>
+                <p style="font-size: 11px; line-height: 1.4; color: var(--text-gray);">Please deposit the exact amount to verify your application.</p>
+                <div class="bank-details">
+                    Bank: BOC (Bank of Ceylon)<br>
+                    Acc Name: InfoHub Admin<br>
+                    Acc No: 1234-5678-9012 (Sample)
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Full Name (NIC Name)</label>
+                <input type="text" id="agent-name" placeholder="Enter your full name">
+            </div>
+
+            <div class="form-group">
+                <label>WhatsApp Number</label>
+                <input type="tel" id="agent-whatsapp" placeholder="e.g. 0712345678">
+            </div>
+
+            <div class="form-group">
+                <label>Payment Receipt</label>
+                <div class="receipt-upload" onclick="document.getElementById('receipt-img').click()">
+                    <i class="fas fa-cloud-upload-alt"></i>
+                    <p id="file-name">Click to upload screenshot</p>
+                    <input type="file" id="receipt-img" accept="image/*" style="display: none;" onchange="updateFileName()">
+                </div>
+            </div>
+
+            <button class="submit-btn" id="reg-btn" onclick="handleAgentSubmission()">Submit Application</button>
+            <p id="status-msg" style="text-align:center; font-size:12px; margin-top: 15px; font-weight:700; color:var(--sky-blue);"></p>
+        </div>
+    </div>
+
+    <script>
+        // ✅ Rule: Correct Firebase Config
+        const firebaseConfig = {
+            apiKey: "AIzaSyAwdY9tDBOia9NUbWzayJkEneWb3nd39ik",
+            authDomain: "infohub-marketplace.firebaseapp.com",
+            projectId: "infohub-marketplace",
+            storageBucket: "infohub-marketplace.firebasestorage.app",
+            messagingSenderId: "588467994333",
+            appId: "1:588467994333:web:d0aee7692d3421e4d06534"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+        const auth = firebase.auth();
+        const imgbbKey = "4feb6b625171debac241dffb19b03bd5";
+
+        // Tab Switch Logic
+        function showTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            if(tabId === 'benefits') document.getElementById('btn-benefits').classList.add('active');
+            else document.getElementById('btn-work').classList.add('active');
+        }
+
+        // File name update
+        function updateFileName() {
+            const file = document.getElementById('receipt-img').files[0];
+            if(file) document.getElementById('file-name').innerText = "Selected: " + file.name;
+        }
+
+        async function handleAgentSubmission() {
+            const user = auth.currentUser;
+            if(!user) { alert("Please login first!"); return; }
+
+            const name = document.getElementById('agent-name').value;
+            const whatsapp = document.getElementById('agent-whatsapp').value;
+            const receipt = document.getElementById('receipt-img').files[0];
+
+            if(!name || !whatsapp || !receipt) {
+                alert("Please complete all fields and upload the receipt.");
+                return;
+            }
+
+            const btn = document.getElementById('reg-btn');
+            const status = document.getElementById('status-msg');
+            btn.disabled = true;
+            status.innerText = "Processing Receipt...";
+
+            try {
+                // Upload to ImgBB
+                const fd = new FormData();
+                fd.append("image", receipt);
+                const res = await fetch(`https://api.imgbb.com/1/upload?key=${imgbbKey}`, { method: "POST", body: fd });
+                const data = await res.json();
+                const receiptUrl = data.data.url;
+
+                status.innerText = "Submitting Data...";
+
+                // Save to Firestore
+                await db.collection("agent_requests").add({
+                    uid: user.uid,
+                    fullName: name,
+                    whatsapp: whatsapp,
+                    receiptUrl: receiptUrl,
+                    status: "pending",
+                    role_request: "agent",
+                    amount: 1000,
+                    createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                });
+
+                alert("Application submitted! Admin will contact you on WhatsApp after verifying the payment.");
+                window.location.href = "profile.html";
+
+            } catch (e) {
+                alert("Submission failed. Please check your connection.");
+                btn.disabled = false;
+                status.innerText = "";
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>InfoHub - Crypto Hub</title>
+    
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Noto+Sans+Sinhala:wght@400;700&display=swap" rel="stylesheet">
+    
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+
+    <style>
+        :root {
+            --black: #000000;
+            --white: #ffffff;
+            --grey-light: #f1f5f9;
+            --grey-mid: #94a3b8;
+            --border: #e2e8f0;
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; margin: 0; padding: 0; }
+        
+        body {
+            font-family: 'Inter', 'Noto Sans Sinhala', sans-serif;
+            background-color: var(--grey-light);
+            display: flex;
+            justify-content: center;
+        }
+
+        .master-wrapper {
+            width: 100%;
+            max-width: 480px;
+            background: var(--white);
+            min-height: 100vh;
+            position: relative;
+            padding-bottom: 90px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.03);
+        }
+
+        /* --- Page Header --- */
+        .page-header {
+            background: var(--black);
+            color: var(--white);
+            padding: 50px 20px 30px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .back-btn {
+            color: var(--white);
+            text-decoration: none;
+            font-size: 20px;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(255,255,255,0.1);
+            border-radius: 50%;
+        }
+
+        .page-header h1 { font-size: 22px; font-weight: 800; letter-spacing: -0.5px; }
+
+        /* --- Content Area --- */
+        .content-container {
+            padding: 20px;
+        }
+
+        .info-card {
+            background: var(--white);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 15px;
+            transition: 0.2s;
+        }
+
+        .info-card:active { transform: scale(0.98); }
+
+        .info-card i {
+            font-size: 24px;
+            color: var(--black);
+            margin-bottom: 15px;
+            display: block;
+        }
+
+        .info-card h3 {
+            font-size: 16px;
+            font-weight: 800;
+            margin-bottom: 8px;
+            color: var(--black);
+        }
+
+        .info-card p {
+            font-size: 13px;
+            color: var(--grey-mid);
+            line-height: 1.6;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 10px;
+            background: var(--black);
+            color: var(--white);
+            font-size: 10px;
+            font-weight: 700;
+            border-radius: 6px;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+        }
+
+        /* --- Bottom Fixed Bar --- */
+        .bottom-bar {
+            position: fixed;
+            bottom: 0;
+            width: 100%;
+            max-width: 480px;
+            background: var(--white);
+            padding: 15px 20px;
+            border-top: 1px solid var(--border);
+            display: flex;
+            justify-content: center;
+        }
+
+        .action-btn {
+            width: 100%;
+            background: var(--black);
+            color: var(--white);
+            padding: 15px;
+            border-radius: 12px;
+            text-align: center;
+            text-decoration: none;
+            font-weight: 700;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="master-wrapper">
+        <div class="page-header">
+            <a href="index.html" class="back-btn"><i class="fas fa-arrow-left"></i></a>
+            <h1>Crypto Hub</h1>
+        </div>
+
+        <div class="content-container">
+            <div class="info-card">
+                <span class="badge">Market Update</span>
+                <i class="fas fa-chart-line"></i>
+                <h3>Market Analysis</h3>
+                <p>වර්තමාන ක්‍රිප්ටෝ වෙළඳපොල තත්ත්වය සහ ඉදිරි අනාවැකි පිළිබඳව සරල පැහැදිලි කිරීමක් මෙහිදී බලාපොරොත්තු වන්න.</p>
+            </div>
+
+            <div class="info-card">
+                <span class="badge">Income Guide</span>
+                <i class="fas fa-coins"></i>
+                <h3>Passive Income</h3>
+                <p>Staking සහ අනෙකුත් ක්‍රමවේද හරහා ක්‍රිප්ටෝ මගින් අමතර ආදායමක් උපයා ගන්නා ආකාරය පිළිබඳ මාර්ගෝපදේශ ලබා දේ.</p>
+            </div>
+
+            <div class="info-card">
+                <span class="badge">Security</span>
+                <i class="fas fa-user-shield"></i>
+                <h3>Safety Tips</h3>
+                <p>ඔබගේ ක්‍රිප්ටෝ මුදල් පසුම්බිය (Wallet) ආරක්ෂිතව තබා ගන්නා ආකාරය සහ වංචාකරුවන්ගෙන් බේරෙන ආකාරය ඉගෙන ගන්න.</p>
+            </div>
+        </div>
+
+        <div class="bottom-bar">
+            <a href="https://wa.me/94717912800" class="action-btn">Contact Expert for Help</a>
+        </div>
+    </div>
+
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyAwdY9tDBOia9NUbWzayJkEneWb3nd39ik",
+            authDomain: "infohub-marketplace.firebaseapp.com",
+            projectId: "infohub-marketplace",
+            storageBucket: "infohub-marketplace.firebasestorage.app",
+            messagingSenderId: "588467994333",
+            appId: "1:588467994333:web:d0aee7692d3421e4d06534"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const db = firebase.firestore();
+
+        // Auth Guard - පිටුවට ඇතුළු වීමට පෙර පරිශීලකයා පරීක්ෂා කිරීම
+        auth.onAuthStateChanged(user => {
+            if (!user) {
+                window.location.href = "auth.html";
+            }
+        });
+    </script>
+</body>
+</html>

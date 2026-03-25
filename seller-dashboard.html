@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>InfoHub | Seller Dashboard</title>
+    
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+    
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+
+    <style>
+        :root {
+            --sky-blue: #00D2FF;
+            --deep-black: #0F172A;
+            --soft-bg: #F8FAFC; 
+            --nav-bg: rgba(15, 23, 42, 0.98);
+            --text-gray: #64748b;
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; margin: 0; padding: 0; }
+        
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #cbd5e1;
+            display: flex; justify-content: center; align-items: center;
+            height: 100vh; overflow: hidden;
+        }
+
+        .app-container {
+            width: 100%; max-width: 410px; height: 92vh;
+            background: var(--soft-bg);
+            position: relative; border-radius: 35px; 
+            border: 5px solid #1e293b; overflow: hidden;
+            display: flex; flex-direction: column;
+        }
+
+        .header {
+            padding: 25px 20px 15px;
+            display: flex; justify-content: space-between; align-items: center;
+            background: white; border-bottom: 1px solid #e2e8f0;
+        }
+        .header h2 { font-size: 20px; font-weight: 800; color: var(--deep-black); }
+
+        .scroll-area {
+            flex: 1; padding: 20px; overflow-y: auto;
+            padding-bottom: 100px;
+        }
+
+        .slat-wallet-card {
+            background: linear-gradient(135deg, var(--deep-black), #1e293b);
+            color: white; padding: 20px; border-radius: 22px;
+            text-align: center; margin-bottom: 20px;
+        }
+        .slat-bal { font-size: 28px; font-weight: 800; margin: 5px 0; color: var(--sky-blue); }
+        .slat-lkr { font-size: 12px; opacity: 0.7; }
+
+        .stats-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+        .stat-box { background: white; padding: 15px 5px; border-radius: 18px; text-align: center; border: 1px solid #e2e8f0; }
+        .stat-num { display: block; font-size: 18px; font-weight: 800; }
+        .stat-label { font-size: 9px; font-weight: 700; color: var(--text-gray); text-transform: uppercase; }
+
+        .card { background: white; border-radius: 22px; padding: 20px; border: 1px solid #e2e8f0; margin-bottom: 15px; }
+        h3 { font-size: 16px; font-weight: 800; margin-bottom: 15px; }
+        
+        input, textarea { 
+            width: 100%; padding: 12px; border: 1px solid #e2e8f0; 
+            border-radius: 12px; margin-bottom: 10px; font-family: inherit;
+            background: var(--soft-bg); outline: none; font-size: 14px;
+        }
+
+        .upload-btn {
+            width: 100%; padding: 15px; background: var(--deep-black);
+            color: white; border: none; border-radius: 15px;
+            font-size: 15px; font-weight: 800; cursor: pointer;
+        }
+
+        table { width: 100%; border-collapse: collapse; font-size: 12px; }
+        th { text-align: left; padding: 10px; color: var(--text-gray); border-bottom: 1px solid #eee; }
+        td { padding: 10px; border-bottom: 1px solid #fafafa; font-weight: 600; }
+
+        .status-badge { padding: 3px 8px; border-radius: 6px; font-size: 9px; font-weight: 800; text-transform: uppercase; }
+        .pending { background: #fef9c3; color: #854d0e; }
+        .approved { background: #dcfce7; color: #166534; }
+        .rejected { background: #fee2e2; color: #991b1b; }
+
+        .bottom-nav {
+            position: absolute; bottom: 15px; left: 50%;
+            transform: translateX(-50%); width: 88%; height: 65px;
+            background: var(--nav-bg); display: flex; justify-content: space-around;
+            align-items: center; border-radius: 22px; z-index: 100;
+        }
+        .nav-item { text-decoration: none; color: #64748b; font-size: 9px; text-align: center; cursor: pointer; }
+        .nav-item.active { color: var(--sky-blue); }
+        .nav-item i { font-size: 20px; margin-bottom: 3px; display: block; }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <header class="header">
+            <h2>Seller Hub</h2>
+            <i class="fas fa-store" style="color: var(--sky-blue);"></i>
+        </header>
+
+        <div class="scroll-area">
+            <div class="slat-wallet-card">
+                <div id="user-uid" style="font-size: 9px; opacity: 0.5; margin-bottom: 5px;">UID: Loading...</div>
+                <div class="slat-bal" id="slat-balance">0.00 SLT</div>
+                <div class="slat-lkr" id="slat-lkr">Rs. 0.00</div>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-box"><span class="stat-num" id="pendingCount" style="color: #eab308;">0</span><span class="stat-label">Pending</span></div>
+                <div class="stat-box"><span class="stat-num" id="approvedCount" style="color: #22c55e;">0</span><span class="stat-label">Approved</span></div>
+                <div class="stat-box"><span class="stat-num" id="rejectedCount" style="color: #ef4444;">0</span><span class="stat-label">Rejected</span></div>
+            </div>
+
+            <div class="card">
+                <h3>Add New Product</h3>
+                <input type="text" id="pName" placeholder="Product Name">
+                <input type="number" id="pPrice" placeholder="Price (LKR)">
+                <input type="number" id="pStock" placeholder="Stock Quantity">
+                <textarea id="pDesc" placeholder="Brief description..."></textarea>
+                
+                <p style="font-size: 10px; font-weight: 800; margin-bottom: 8px; color: var(--text-gray);">UPLOAD 3 PRODUCT PHOTOS:</p>
+                <input type="file" id="img1" accept="image/*" style="font-size: 10px;">
+                <input type="file" id="img2" accept="image/*" style="font-size: 10px;">
+                <input type="file" id="img3" accept="image/*" style="font-size: 10px;">
+                
+                <button class="upload-btn" id="uploadBtn" onclick="handleUpload()">Upload Product</button>
+                <p id="status" style="font-size: 11px; text-align: center; margin-top: 10px; color: var(--sky-blue);"></p>
+            </div>
+
+            <div class="card" style="padding: 15px;">
+                <h3>My Inventory</h3>
+                <table>
+                    <thead><tr><th>Item</th><th>Price</th><th>Status</th></tr></thead>
+                    <tbody id="inventoryList"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <nav class="bottom-nav">
+            <a onclick="location.href='index.html'" class="nav-item"><i class="fas fa-th-large"></i>Home</a>
+            <a onclick="location.href='wallet.html'" class="nav-item"><i class="fas fa-wallet"></i>Wallet</a>
+            <a onclick="location.href='profile.html'" class="nav-item active"><i class="fas fa-user-ninja"></i>Profile</a>
+            <a href="https://wa.me/94717912800" class="nav-item" style="color: #25D366;"><i class="fab fa-whatsapp"></i>Help</a>
+        </nav>
+    </div>
+
+    <script>
+        // ✅ Rule: Correct Firebase Config for infohub-marketplace
+        const firebaseConfig = {
+            apiKey: "AIzaSyAwdY9tDBOia9NUbWzayJkEneWb3nd39ik",
+            authDomain: "infohub-marketplace.firebaseapp.com",
+            projectId: "infohub-marketplace",
+            storageBucket: "infohub-marketplace.firebasestorage.app",
+            messagingSenderId: "588467994333",
+            appId: "1:588467994333:web:d0aee7692d3421e4d06534"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+        const auth = firebase.auth();
+        const imgbbKey = "4feb6b625171debac241dffb19b03bd5";
+
+        auth.onAuthStateChanged((user) => {
+            if (user) {
+                document.getElementById('user-uid').innerText = "ID: " + user.uid;
+                
+                // Real-time Wallet Sync
+                db.collection("users").doc(user.uid).onSnapshot((doc) => {
+                    if (doc.exists) {
+                        const bal = doc.data().slat_balance || 0;
+                        document.getElementById('slat-balance').innerText = bal.toFixed(2) + " SLT";
+                        document.getElementById('slat-lkr').innerText = "Rs. " + (bal * 10).toFixed(2);
+                    }
+                });
+                loadProducts(user.uid);
+            } else {
+                // If not logged in, force go back to auth
+                window.location.href = "auth.html";
+            }
+        });
+
+        function loadProducts(uid) {
+            db.collection("products").where("sellerId", "==", uid).onSnapshot((snap) => {
+                let p = 0, a = 0, r = 0, html = "";
+                snap.forEach((doc) => {
+                    const d = doc.data();
+                    const s = (d.status || "pending").toLowerCase();
+                    if(s === "pending") p++; else if(s === "approved") a++; else r++;
+                    html += `<tr><td>${d.title}</td><td>Rs.${d.price}</td><td><span class="status-badge ${s}">${s}</span></td></tr>`;
+                });
+                document.getElementById("pendingCount").innerText = p;
+                document.getElementById("approvedCount").innerText = a;
+                document.getElementById("rejectedCount").innerText = r;
+                document.getElementById("inventoryList").innerHTML = html || "<tr><td colspan='3'>No items yet.</td></tr>";
+            });
+        }
+
+        async function handleUpload() {
+            const user = auth.currentUser;
+            const name = document.getElementById("pName").value;
+            const price = document.getElementById("pPrice").value;
+            const f1 = document.getElementById("img1").files[0];
+            const f2 = document.getElementById("img2").files[0];
+            const f3 = document.getElementById("img3").files[0];
+
+            if(!name || !price || !f1 || !f2 || !f3) {
+                alert("Attention: All fields and 3 images are required!");
+                return;
+            }
+
+            const btn = document.getElementById("uploadBtn");
+            const status = document.getElementById("status");
+            btn.disabled = true;
+            status.innerText = "Processing Images...";
+
+            try {
+                const up = async (f) => {
+                    const fd = new FormData(); fd.append("image", f);
+                    const r = await fetch(`https://api.imgbb.com/1/upload?key=${imgbbKey}`, { method: "POST", body: fd });
+                    const d = await r.json(); return d.data.url;
+                };
+                
+                const u1 = await up(f1); 
+                status.innerText = "Processing Image 2...";
+                const u2 = await up(f2); 
+                status.innerText = "Processing Image 3...";
+                const u3 = await up(f3);
+                
+                status.innerText = "Saving Product...";
+
+                await db.collection("products").add({
+                    sellerId: user.uid,
+                    title: name,
+                    price: parseFloat(price),
+                    stock: parseInt(document.getElementById("pStock").value) || 1,
+                    description: document.getElementById("pDesc").value,
+                    images: [u1, u2, u3],
+                    status: "pending",
+                    createdAt: firebase.firestore.FieldValue.serverTimestamp()
+                });
+
+                alert("Success! Product submitted for Admin approval.");
+                btn.disabled = false; status.innerText = "";
+                location.reload(); // Refresh to clear form
+            } catch (e) {
+                alert("Error: Image upload failed. Check connection.");
+                btn.disabled = false; status.innerText = "";
+            }
+        }
+    </script>
+</body>
+</html>

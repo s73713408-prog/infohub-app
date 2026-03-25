@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>InfoHub | My Wallet</title>
+    
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+    
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+
+    <style>
+        :root {
+            --sky-blue: #00D2FF;
+            --deep-black: #0F172A;
+            --soft-bg: #F8FAFC; 
+            --nav-bg: rgba(15, 23, 42, 0.98);
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; margin: 0; padding: 0; }
+        
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #cbd5e1;
+            display: flex; justify-content: center; align-items: center;
+            height: 100vh; overflow: hidden;
+        }
+
+        .app-container {
+            width: 100%; max-width: 410px; height: 92vh;
+            background: var(--soft-bg);
+            position: relative; border-radius: 35px; 
+            border: 5px solid #1e293b; overflow: hidden;
+            display: flex; flex-direction: column;
+        }
+
+        .header {
+            padding: 20px; display: flex; align-items: center;
+            background: white; border-bottom: 1px solid #e2e8f0;
+        }
+        .header i { font-size: 20px; margin-right: 15px; cursor: pointer; color: var(--deep-black); }
+        .header h2 { font-size: 18px; font-weight: 800; color: var(--deep-black); }
+
+        .scroll-area { flex: 1; padding: 20px; overflow-y: auto; padding-bottom: 100px; }
+
+        /* --- Wallet Cards --- */
+        .wallet-card {
+            background: linear-gradient(135deg, var(--deep-black) 0%, #1e293b 100%);
+            padding: 25px; border-radius: 28px; color: white;
+            margin-bottom: 20px; position: relative; overflow: hidden;
+            box-shadow: 0 10px 25px rgba(15, 23, 42, 0.15);
+        }
+        .wallet-card::before {
+            content: ''; position: absolute; top: -20px; right: -20px;
+            width: 100px; height: 100px; background: rgba(255,255,255,0.05);
+            border-radius: 50%;
+        }
+
+        .card-lbl { font-size: 11px; text-transform: uppercase; font-weight: 700; opacity: 0.7; letter-spacing: 1px; }
+        .card-val { font-size: 32px; font-weight: 800; margin: 8px 0; display: block; }
+        .card-sub { font-size: 12px; font-weight: 600; color: var(--sky-blue); }
+
+        /* --- Referral Wallet (Agents Only) --- */
+        #agent-wallet {
+            background: white; border: 2px solid #e2e8f0; color: var(--deep-black);
+            padding: 20px; border-radius: 25px; margin-bottom: 20px; display: none;
+        }
+        .ref-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        .ref-header span { font-size: 12px; font-weight: 800; color: #64748b; }
+        .ref-header i { color: #22c55e; }
+        .ref-val { font-size: 24px; font-weight: 800; color: #1e293b; }
+
+        /* --- Action Buttons --- */
+        .action-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 30px; }
+        .act-btn {
+            background: white; border: 1px solid #e2e8f0; padding: 15px;
+            border-radius: 20px; text-align: center; cursor: pointer; transition: 0.2s;
+        }
+        .act-btn:active { transform: scale(0.95); background: #f8fafc; }
+        .act-btn i { font-size: 18px; color: var(--sky-blue); margin-bottom: 8px; display: block; }
+        .act-btn span { font-size: 11px; font-weight: 800; color: var(--deep-black); }
+
+        /* --- Withdraw Section --- */
+        .withdraw-box {
+            background: #f1f5f9; padding: 20px; border-radius: 25px;
+        }
+        .withdraw-box h4 { font-size: 14px; font-weight: 800; margin-bottom: 15px; color: var(--deep-black); }
+        .input-group { margin-bottom: 15px; }
+        .input-group input {
+            width: 100%; padding: 12px 15px; border-radius: 12px; border: 1px solid #cbd5e1;
+            font-size: 13px; font-weight: 600; outline: none;
+        }
+        .w-btn {
+            width: 100%; padding: 15px; background: var(--deep-black); color: white;
+            border: none; border-radius: 15px; font-size: 14px; font-weight: 800; cursor: pointer;
+        }
+
+        .bottom-nav {
+            position: absolute; bottom: 15px; left: 50%;
+            transform: translateX(-50%); width: 88%; height: 65px;
+            background: var(--nav-bg); display: flex; justify-content: space-around;
+            align-items: center; border-radius: 22px; z-index: 100;
+        }
+        .nav-item { text-decoration: none; color: #64748b; font-size: 9px; text-align: center; cursor: pointer; }
+        .nav-item.active { color: var(--sky-blue); }
+        .nav-item i { font-size: 20px; margin-bottom: 3px; display: block; }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <header class="header">
+            <i class="fas fa-arrow-left" onclick="location.href='profile.html'"></i>
+            <h2>My Wallet</h2>
+        </header>
+
+        <div class="scroll-area">
+            <div class="wallet-card">
+                <span class="card-lbl">Current Balance</span>
+                <span class="card-val"><span id="slat-total">0.00</span> <small style="font-size: 14px; opacity: 0.6;">Slat</small></span>
+                <span class="card-sub">≈ Rs. <span id="lkr-total">0.00</span></span>
+            </div>
+
+            <div id="agent-wallet">
+                <div class="ref-header">
+                    <span>REFERRAL EARNINGS</span>
+                    <i class="fas fa-chart-line"></i>
+                </div>
+                <div class="ref-val">Rs. <span id="ref-balance">0.00</span></div>
+                <p style="font-size: 10px; color: #94a3b8; margin-top: 5px; font-weight: 600;">Earnings from your direct referrals</p>
+            </div>
+
+            <div class="action-grid">
+                <div class="act-btn" onclick="alert('Shop integration coming soon!')">
+                    <i class="fas fa-shopping-bag"></i>
+                    <span>Use Slats</span>
+                </div>
+                <div class="act-btn" onclick="document.getElementById('withdraw-sec').scrollIntoView({behavior:'smooth'})">
+                    <i class="fas fa-hand-holding-usd"></i>
+                    <span>Withdraw</span>
+                </div>
+            </div>
+
+            <div class="withdraw-box" id="withdraw-sec">
+                <h4>Withdraw Funds</h4>
+                <div class="input-group">
+                    <input type="number" id="w-amount" placeholder="Enter amount (LKR)">
+                </div>
+                <div class="input-group">
+                    <input type="text" id="w-bank" placeholder="Bank Name & Branch">
+                </div>
+                <div class="input-group">
+                    <input type="text" id="w-acc" placeholder="Account Number">
+                </div>
+                <button class="w-btn" onclick="sendWithdrawRequest()">Request Withdrawal</button>
+                <p style="font-size: 10px; text-align: center; margin-top: 10px; color: #64748b; font-weight: 600;">
+                    Note: Requests will be processed via WhatsApp.
+                </p>
+            </div>
+        </div>
+
+        <nav class="bottom-nav">
+            <a onclick="location.href='index.html'" class="nav-item"><i class="fas fa-th-large"></i>Home</a>
+            <a onclick="location.href='wallet.html'" class="nav-item active"><i class="fas fa-wallet"></i>Wallet</a>
+            <a onclick="location.href='profile.html'" class="nav-item"><i class="fas fa-user-ninja"></i>Profile</a>
+            <a href="https://wa.me/94717912800" class="nav-item" style="color: #25D366;"><i class="fab fa-whatsapp"></i>Help</a>
+        </nav>
+    </div>
+
+    <script>
+        // ✅ Rule: Correct Config
+        const firebaseConfig = {
+            apiKey: "AIzaSyAwdY9tDBOia9NUbWzayJkEneWb3nd39ik",
+            authDomain: "infohub-marketplace.firebaseapp.com",
+            projectId: "infohub-marketplace",
+            storageBucket: "infohub-marketplace.firebasestorage.app",
+            messagingSenderId: "588467994333",
+            appId: "1:588467994333:web:d0aee7692d3421e4d06534"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const db = firebase.firestore();
+
+        const ADMIN_WHATSAPP = "94717912800"; // Admin (ඔයාගේ) නම්බර් එක
+
+        auth.onAuthStateChanged(user => {
+            if (user) {
+                // Real-time Balance Update
+                db.collection("users").doc(user.uid).onSnapshot(doc => {
+                    if (doc.exists) {
+                        const data = doc.data();
+                        
+                        // Main Balance
+                        const slats = data.slat_balance || 0;
+                        document.getElementById('slat-total').innerText = slats.toFixed(2);
+                        document.getElementById('lkr-total').innerText = (slats * 10).toFixed(2);
+
+                        // Agent Role Check
+                        if (data.role === "agent") {
+                            document.getElementById('agent-wallet').style.display = "block";
+                            document.getElementById('ref-balance').innerText = (data.referral_earnings || 0).toFixed(2);
+                        }
+                    }
+                });
+            } else {
+                window.location.href = "auth.html";
+            }
+        });
+
+        function sendWithdrawRequest() {
+            const user = auth.currentUser;
+            const amount = document.getElementById('w-amount').value;
+            const bank = document.getElementById('w-bank').value;
+            const acc = document.getElementById('w-acc').value;
+
+            if(!amount || !bank || !acc) {
+                alert("Please fill all details!");
+                return;
+            }
+
+            // WhatsApp Message Formatting
+            const msg = `🚀 *WITHDRAWAL REQUEST - INFOHUB*%0A%0A` +
+                        `👤 *User:* ${user.email}%0A` +
+                        `💰 *Amount:* Rs. ${amount}%0A` +
+                        `🏦 *Bank:* ${bank}%0A` +
+                        `💳 *Acc No:* ${acc}%0A%0A` +
+                        `Please process my payment.`;
+
+            const waLink = `https://wa.me/${ADMIN_WHATSAPP}?text=${msg}`;
+            window.open(waLink, '_blank');
+        }
+    </script>
+</body>
+</html>

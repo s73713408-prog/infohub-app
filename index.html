@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>InfoHub Pro Max | Fixed Layout</title>
+    
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+    
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+
+    <style>
+        :root {
+            --sky-blue: #00D2FF;
+            --pink-vibe: #FF6B9D;
+            --sunny-yellow: #FFD23F;
+            --deep-black: #0F172A;
+            --pure-white: #FFFFFF;
+            --soft-bg: #F8FAFC; 
+            --nav-bg: rgba(15, 23, 42, 0.98);
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; margin: 0; padding: 0; }
+        
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #cbd5e1;
+            display: flex; justify-content: center; align-items: center;
+            height: 100vh; overflow: hidden;
+        }
+
+        .app-container {
+            width: 100%; max-width: 410px; height: 92vh;
+            background: var(--soft-bg);
+            position: relative; display: flex; flex-direction: column;
+            border-radius: 35px; border: 5px solid #1e293b;
+            overflow: hidden;
+        }
+
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, var(--deep-black) 0%, #1e293b 100%);
+            color: white; padding: 35px 25px 50px;
+            border-bottom-left-radius: 35px; border-bottom-right-radius: 35px;
+            position: relative;
+        }
+        .header h1 { font-size: 26px; font-weight: 800; }
+        .header h1 span { color: var(--sky-blue); }
+        .header p { font-size: 11px; opacity: 0.7; }
+
+        /* Profile/Login Button */
+        .login-btn {
+            position: absolute; top: 15px; right: 20px;
+            background: rgba(255,255,255,0.1); backdrop-filter: blur(10px);
+            color: var(--sky-blue); text-decoration: none;
+            padding: 6px 12px; border-radius: 10px; font-size: 10px;
+            font-weight: 700; border: 1px solid rgba(0,210,255,0.3);
+            cursor: pointer;
+        }
+
+        /* News Bar */
+        .news-bar {
+            background: linear-gradient(90deg, var(--sky-blue), var(--pink-vibe));
+            width: 86%; margin: -18px auto 0; 
+            height: 36px;
+            border-radius: 50px; display: flex; align-items: center;
+            overflow: hidden; position: relative; z-index: 10;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.15);
+        }
+
+        #scrolling-text {
+            white-space: nowrap; position: absolute;
+            color: white; font-size: 11px; font-weight: 700;
+            line-height: 36px;
+            animation: scroll 20s linear infinite;
+        }
+
+        @keyframes scroll {
+            0% { transform: translateX(100%); }
+            100% { transform: translateX(-100%); }
+        }
+
+        /* Grid Layout */
+        .grid {
+            flex: 1;
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            grid-template-rows: repeat(4, 1fr);
+            gap: 12px;
+            padding: 25px 20px 90px;
+        }
+
+        .card {
+            background: white; border-radius: 20px;
+            display: flex; flex-direction: column; align-items: center;
+            justify-content: center; text-decoration: none;
+            border: 2px solid transparent; transition: 0.2s;
+            cursor: pointer;
+        }
+        .card:active { transform: scale(0.95); }
+
+        .card i { 
+            font-size: 20px; width: 44px; height: 44px;
+            display: flex; align-items: center; justify-content: center;
+            border-radius: 14px; margin-bottom: 8px;
+        }
+        .card p { font-size: 13px; font-weight: 700; color: var(--deep-black); }
+
+        /* Outlines */
+        .c-tech { border-color: var(--sky-blue); } .c-tech i { background: #E0F7FF; color: var(--sky-blue); }
+        .c-crypto { border-color: var(--sunny-yellow); } .c-crypto i { background: #FFF4E0; color: var(--sunny-yellow); }
+        .c-edu { border-color: #FF6B9D; } .c-edu i { background: #FFE0EB; color: var(--pink-vibe); }
+        .c-life { border-color: #00D1B2; } .c-life i { background: #E0FFFA; color: #00D1B2; }
+        .c-guides { border-color: #8A4FFF; } .c-guides i { background: #EBE0FF; color: #8A4FFF; }
+        .c-fixes { border-color: #FF8A00; } .c-fixes i { background: #FFEFE0; color: #FF8A00; }
+        .c-shop { border-color: #0F172A; } .c-shop i { background: #F1F5F9; color: var(--deep-black); }
+        .c-chat { border-color: var(--sky-blue); } .c-chat i { background: #E0F7FF; color: var(--sky-blue); }
+
+        /* Bottom Nav */
+        .bottom-nav {
+            position: absolute; bottom: 15px; left: 50%;
+            transform: translateX(-50%); width: 88%; height: 65px;
+            background: var(--nav-bg); backdrop-filter: blur(10px);
+            display: flex; justify-content: space-around; align-items: center;
+            border-radius: 22px; z-index: 1000;
+        }
+        .nav-item { text-decoration: none; color: #64748b; font-size: 9px; text-align: center; cursor: pointer; }
+        .nav-item.active { color: var(--sky-blue); }
+        .nav-item i { font-size: 20px; margin-bottom: 3px; display: block; }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <div class="header">
+            <div onclick="checkAuth('profile.html')" class="login-btn">
+                <i class="fas fa-user-circle"></i> Profile
+            </div>
+            <h1>Info<span>Hub</span></h1>
+            <p>Smart Intelligence & Solutions</p>
+        </div>
+
+        <div class="news-bar">
+            <div id="scrolling-text">Market Trends Live 📈 • Technology Updates • Join Our Community • 24/7 Support</div>
+        </div>
+
+        <div class="grid">
+            <div onclick="location.href='tech-page.html'" class="card c-tech"><i class="fas fa-microchip"></i><p>Tech</p></div>
+            <div onclick="location.href='crypto-page.html'" class="card c-crypto"><i class="fas fa-coins"></i><p>Crypto</p></div>
+            <div onclick="location.href='edu-page.html'" class="card c-edu"><i class="fas fa-graduation-cap"></i><p>Education</p></div>
+            <div onclick="location.href='lifestyle-page.html'" class="card c-life"><i class="fas fa-heartbeat"></i><p>Lifestyle</p></div>
+            <div onclick="location.href='guides-page.html'" class="card c-guides"><i class="fas fa-book-open"></i><p>Guides</p></div>
+            <div onclick="location.href='problems-page.html'" class="card c-fixes"><i class="fas fa-tools"></i><p>Fixes</p></div>
+            
+            <div onclick="checkAuth('shop-page.html')" class="card c-shop"><i class="fas fa-shopping-cart"></i><p>Shop</p></div>
+            <div onclick="checkAuth('Chat.html')" class="card c-chat"><i class="fas fa-comment-dots"></i><p>Chat</p></div>
+        </div>
+
+        <nav class="bottom-nav">
+            <a onclick="location.href='index.html'" class="nav-item active"><i class="fas fa-th-large"></i>Home</a>
+            <a onclick="checkAuth('wallet.html')" class="nav-item"><i class="fas fa-wallet"></i>Wallet</a>
+            <a onclick="checkAuth('profile.html')" class="nav-item"><i class="fas fa-user-ninja"></i>Profile</a>
+            <a href="https://wa.me/94717912800" class="nav-item" style="color: #25D366;"><i class="fab fa-whatsapp"></i>Help</a>
+        </nav>
+    </div>
+
+    <script>
+        // ✅ Rule 2: Your Specific Firebase Config
+        const firebaseConfig = {
+            apiKey: "AIzaSyAwdY9tDBOia9NUbWzayJkEneWb3nd39ik",
+            authDomain: "infohub-marketplace.firebaseapp.com",
+            projectId: "infohub-marketplace",
+            storageBucket: "infohub-marketplace.firebasestorage.app",
+            messagingSenderId: "588467994333",
+            appId: "1:588467994333:web:d0aee7692d3421e4d06534"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const db = firebase.firestore();
+
+        // 🛡️ The checkAuth Logic
+        function checkAuth(target) {
+            const user = auth.currentUser;
+            if (user) {
+                window.location.href = target;
+            } else {
+                alert("Please Login to access this feature!");
+                window.location.href = "auth.html";
+            }
+        }
+
+        // Real-time Announcements
+        db.collection("AppConfig").doc("announcements").onSnapshot((doc) => {
+            if (doc.exists) document.getElementById('scrolling-text').innerText = doc.data().text;
+        });
+    </script>
+</body>
+</html>

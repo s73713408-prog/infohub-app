@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>InfoHub | Shop</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <style>
+        /* ඔයාගේ පරණ UI එකේ Styles මෙතනට එනවා... (කෙටියෙන් මම දාන්නම්) */
+        :root { --sky: #00D2FF; --dark: #0F172A; --bg: #F1F5F9; }
+        body { font-family: sans-serif; background: var(--bg); margin: 0; padding: 20px; }
+        .product-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .p-card { background: white; border-radius: 20px; overflow: hidden; box-shadow: 0 5px 15px rgba(0,0,0,0.05); }
+        .p-img { width: 100%; height: 120px; object-fit: cover; }
+        .p-info { padding: 12px; }
+        .p-price { color: var(--sky); font-weight: 800; font-size: 16px; }
+        .buy-btn { width: 100%; padding: 10px; background: var(--dark); color: white; border: none; border-radius: 10px; margin-top: 10px; }
+    </style>
+</head>
+<body>
+    <h2 style="font-weight: 800; margin-bottom: 20px;">InfoHub Marketplace</h2>
+    <div class="product-grid" id="product-display">
+        </div>
+
+    <script>
+        // Firebase Config එක මෙතනට දාන්න...
+        const db = firebase.firestore();
+
+        // 🛍️ වැදගත්ම කොටස: Approve කරපු බඩු විතරක් පෙන්වීම
+        db.collection("products").where("status", "==", "active").onSnapshot(snap => {
+            let html = "";
+            snap.forEach(doc => {
+                const p = doc.data();
+                html += `
+                <div class="p-card">
+                    <img src="${p.image_url}" class="p-img">
+                    <div class="p-info">
+                        <div style="font-size:12px; font-weight:700;">${p.name}</div>
+                        <div class="p-price">Rs. ${p.price}</div>
+                        <button class="buy-btn" onclick="buyNow('${doc.id}', ${p.price})">Buy Now</button>
+                    </div>
+                </div>`;
+            });
+            document.getElementById('product-display').innerHTML = html || "<p>No products available yet.</p>";
+        });
+
+        function buyNow(id, price) {
+            alert("This will open the payment and cart system!");
+            // මෙතනට අපි මීළඟට Cart Logic එක හදමු
+        }
+    </script>
+</body>
+</html>
